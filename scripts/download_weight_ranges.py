@@ -14,8 +14,8 @@ entry = next(item for item in manifest['files'] if item['path'] == 'model.safete
 size = entry['size']
 chunk_size = 64 * 1024 * 1024
 parts = dest / '.download-parts'
-parts.mkdir(exist_ok=True)
-url = f"https://hf-mirror.com/{manifest['repo_id']}/resolve/{manifest['revision']}/model.safetensors"
+parts.mkdir(parents=True, exist_ok=True)
+url = f"https://huggingface.co/{manifest['repo_id']}/resolve/{manifest['revision']}/model.safetensors"
 for resolve_attempt in range(8):
     resolution = requests.head(url, allow_redirects=True, timeout=(15, 45))
     if resolution.status_code != 429:

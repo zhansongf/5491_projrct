@@ -1,11 +1,11 @@
-"""Download a pinned public policy snapshot and verify every file against Hub metadata."""
+"""Download a pinned public demonstration dataset and verify every file against Hub metadata."""
 import hashlib
 import json
 import os
 from pathlib import Path
 import time
 
-os.environ['HF_ENDPOINT'] = 'https://hf-mirror.com'
+os.environ.setdefault('HF_ENDPOINT', 'https://huggingface.co')
 os.environ['HF_HUB_DISABLE_XET'] = '1'
 os.environ['HF_HUB_DISABLE_IMPLICIT_TOKEN'] = '1'
 os.environ['HF_HUB_DOWNLOAD_TIMEOUT'] = '120'

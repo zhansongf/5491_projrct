@@ -1,69 +1,81 @@
-# CS5491 Artificial Intelligence | Choosing smoother robot actions on LIBERO
+# CS5491 Artificial Intelligence · Temporal action smoothing for π₀ on LIBERO
 
-Can a robot reduce abrupt changes in its arm commands while completing at
-least as many tasks? This project treats the choice of inference settings
-for a pretrained π₀ policy as a finite constrained optimization problem.
+Can a robot make smaller changes at action-chunk boundaries without delaying
+a grasp? This project evaluates a frozen π₀ checkpoint in simulation. Every
+ten steps, the policy predicts a new sequence. For each execution time we
+combine overlapping pose predictions with normalized exponential weights
+and preserve the newest gripper prediction. We compare this design against
+the original policy, smoothing all seven channels, and varying the decay.
 
-The policy observes the simulated scene and robot state and follows a language
-instruction. It predicts a sequence of actions. When predictions overlap, we
-can average commands for the same future step. Smoothing the gripper may delay
-a grasp, so one alternative averages only the six pose channels and uses the
-newest gripper command.
+This course project adapts the author's undergraduate thesis and shares
+[implementation work with CS5487](https://github.com/zhansongf/5487_project/tree/bea130bfbcb35e97de7c862cc08cbf093c63713d).
+The earlier synthetic search example is outside the reported experiments.
+No retraining or new demonstration dataset is required.
 
-## Try the search on a CPU
+## Reproduce the available outputs on a clean CPU machine
 
-Run from the repository root with Python 3.10 or later. The example uses
-only the standard library and a **synthetic** table, with no model downloads.
+Use Python 3.12 and Git in an empty directory. No GPU, weights or credentials
+are needed for these steps. On Windows activate with
+`.venv\Scripts\Activate.ps1` in PowerShell instead of the source line.
 
 ```bash
-python scripts/select_policy.py examples/synthetic.csv
-python scripts/select_policy.py examples/synthetic.csv --max-drop-pp 4
+git clone https://github.com/zhansongf/5491_projrct.git
+cd 5491_projrct
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-report.txt
+python scripts/report_smoke.py --check
+python scripts/chapter4.py --reference
+python -m unittest discover -s tests
 ```
 
-The first command selects `pose_06`. The smoother `full_06` completes 76 of
-100 example episodes, below the baseline of 80. Allowing a drop of four
-percentage points makes it feasible and the second command selects it.
-These numbers illustrate the decision rule only.
-
-## Search problem and evaluation
-
-| Candidate | Channels averaged | Decay γ |
+| Command | Output | What it verifies |
 |---|---|---|
-| baseline | None | — |
-| full_06 | Pose and gripper | 0.6 |
-| pose_06 | Pose only | 0.6 |
-| pose_03 | Pose only | 0.3 |
+| `report_smoke.py --check` | `outputs/report/smoke.csv`, `smoke.svg` | Recounts recorded outcomes, checks video files, times and success totals |
+| `chapter4.py --reference` | `outputs/reference/fig4_1.png` through `fig4_4.png`, `success.csv` | Replots suite percentages and calculates means from the thesis |
+| Same reference command | `outputs/reference/episode.csv`, `reductions.csv` | Recomputes relative changes from the two reported D and B pairs |
+| `unittest discover -s tests` | Console ending in `OK` | Checks figure inputs, percentages, episode differences and boundaries |
 
-For each candidate, compute the mean Euclidean distance between consecutive
-six-dimensional pose commands within each episode, then average across
-episodes to obtain D. Minimize D subject to observed success being at least
-baseline success minus the allowed drop in percentage points. Break ties by
-higher success, then by name. The baseline is always feasible. Exhaustive
-search takes linear time in the number of candidates after aggregation and
-finds the optimum among those candidates. It gives no guarantee for unseen
-tasks or untested decay values.
+Allow a few seconds for the CPU scripts after dependency installation.
+With Python 3.12.14 on Windows the smoke report took 0.003 s, the four plots took 0.54 s and the three tests took about 1 s, excluding interpreter startup. Download time depends on the network.
 
-1. Reconstruct the AutoDL environment below and download the model.
-2. Follow the [matched evaluation and plotting commands](THESIS_EXPERIMENTS.md)
-   to produce a single summary from runs with identical task IDs and seeds.
-3. Run the selector on the real summary from the same shell.
+## Chapter 4 reference values
 
-```bash
-python scripts/select_policy.py "$RUNS/analysis/summary.csv" --max-drop-pp 0
-```
+[Suite percentages](reference/success.csv) were transcribed from thesis
+Figs. 4.1–4.4. [Episode metrics](reference/episode.csv) come from Fig. 4.7.
+These are historical reference values. Only the five smoke episodes under
+`results/` have original evaluator JSON and videos here.
 
-Report success, D and the chunk-boundary change B for each candidate.
-D measures command variation, so a stationary but unsuccessful policy could
-score well on D alone. Inspect failures and use separate held-out seeds for
-any claim about generalization.
+| Success (%) | Spatial | Object | Goal | LIBERO-10 | Mean |
+|---|---:|---:|---:|---:|---:|
+| Original π₀ | 82 | 91 | 81 | 55 | 77.25 |
+| All channels, γ=0.6 | 73 | 79 | 75 | 43 | 67.50 |
+| Pose, γ=0.3 | 80 | 91 | 81 | 57 | 77.25 |
+| Pose, γ=0.6 | 80 | 91 | 82 | 58 | 77.75 |
+| Pose, γ=0.9 | 78 | 90 | 80 | 56 | 76.00 |
 
-## Scope and provenance
+At γ=0.6, the reported pose-only mean rises by 0.50 percentage points,
+with a two-point drop on Spatial and a three-point gain on LIBERO-10.
+For the illustrated episode, D changes from 0.0626 to 0.0579 (−7.51%)
+and B from 0.1928 to 0.1846 (−4.25%). These two changes concern one
+example. They do not establish an average reduction over the benchmark.
 
-This edition builds on [the CS5487 project snapshot](https://github.com/zhansongf/5487_project/tree/bea130bfbcb35e97de7c862cc08cbf093c63713d).
-The environment, pretrained policy evaluation, smoothing code and smoke
-recordings are shared. The CS5491 addition is the constrained search over
-evaluated policies and its synthetic example. The recorded smoke runs cover
-only the baseline. No measured winner or full comparison is available yet.
+![Replot of the reported coefficient ablation](reference/fig4_4.png)
+
+## Recompute from simulation
+
+Start on a fresh Ubuntu GPU instance using the setup below. The
+[experiment guide](THESIS_EXPERIMENTS.md) maps each figure to its command
+and file. Measured tables and plots are written separately from reference
+outputs. Original full episode logs, trajectories and the exact illustrative
+seed are missing. The historical curves in Figs. 4.5–4.9 cannot be recovered
+from summary numbers. New matched runs generate comparable figures.
+
+For submission, check the PDF against the outputs and identify which values
+come from the thesis. Submit the PDF and the public repository URL with the
+exact revision returned by `git rev-parse HEAD`. Check course rules for reuse
+of prior work and cite it in the report.
+
 
 ## Existing files
 
@@ -82,6 +94,12 @@ describe reconstruction of the recorded setup; a clean-machine reconstruction ha
 not yet been tested.
 
 ## Recorded environment and fixed resources
+
+Thesis Table 4.1 reports AutoDL, Ubuntu 22.04, Python 3.10, a 48 GB vGPU,
+20 vCPUs on a Xeon Platinum 8481C, PyTorch 2.8.0 and CUDA 12.8 with LeRobot,
+MuJoCo and LIBERO. The lock below targets the available baseline environment.
+The original thesis environment lock and full-run logs are unavailable.
+Differences in the GPU stack may change numerical results.
 
 | Component | Recorded version / revision |
 |---|---|
@@ -113,20 +131,21 @@ Clone this public project and stage its existing scripts at their tested locatio
 git clone https://github.com/zhansongf/5491_projrct.git
 cd 5491_projrct
 mkdir -p /root/autodl-tmp/lerobot-env-records /root/autodl-tmp/lerobot-src
-cp scripts/* /root/autodl-tmp/lerobot-env-records/
+cp scripts/*.py scripts/*.sh /root/autodl-tmp/lerobot-env-records/
 
 /root/miniconda3/bin/conda create -y -p /root/autodl-tmp/envs/lerobot python=3.10.22 pip
 source /root/miniconda3/etc/profile.d/conda.sh
 conda activate /root/autodl-tmp/envs/lerobot
 apt-get update
-DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg libegl1 libgl1 libglib2.0-0 libosmesa6
+DEBIAN_FRONTEND=noninteractive apt-get install -y curl build-essential ffmpeg libegl1 libgl1 libglib2.0-0 libosmesa6
 
 git clone https://github.com/huggingface/lerobot.git /root/autodl-tmp/lerobot-src/lerobot
 git -C /root/autodl-tmp/lerobot-src/lerobot checkout f25ac02e6c8fa9c467ab8462289e5f4aed3a2e85
 git clone https://github.com/huggingface/lerobot-libero.git /root/autodl-tmp/lerobot-src/LIBERO
 git -C /root/autodl-tmp/lerobot-src/LIBERO checkout 14fd6f022ff6647defc24e73563b95aa36670f43
 
-python -m pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+python -m pip install setuptools==75.8.0 wheel==0.45.1
+python -m pip install -r requirements.txt
 python -m pip install --no-deps --no-build-isolation -e /root/autodl-tmp/lerobot-src/lerobot
 python -m pip install --no-deps --no-build-isolation -e /root/autodl-tmp/lerobot-src/LIBERO
 # Run BEFORE installing Transformers. Also creates the LIBERO path configuration.
@@ -138,11 +157,13 @@ are preserved as records of the initial installation. The pinned `requirements.t
 above is preferable when reconstructing the resolved environment.
 
 Download the exact [Transformers source archive](https://github.com/huggingface/transformers/archive/dcddb970176382c0fcf4521b0c0e6fc15894dfe0.zip)
-and upload it as `/root/autodl-tmp/transformers-dcddb970176382c0fcf4521b0c0e6fc15894dfe0.zip`.
+using the command below or place the archive at `/root/autodl-tmp/transformers-dcddb970176382c0fcf4521b0c0e6fc15894dfe0.zip`.
 The following existing script safely extracts it, builds a wheel, installs it and
 records checksums. It expects that the destination source directory does not yet exist.
 
 ```bash
+REV=dcddb970176382c0fcf4521b0c0e6fc15894dfe0
+curl -fL --retry 3 "https://github.com/huggingface/transformers/archive/$REV.zip" -o "/root/autodl-tmp/transformers-$REV.zip"
 python /root/autodl-tmp/lerobot-env-records/install_transformers_uploaded.py
 python /root/autodl-tmp/lerobot-env-records/verify_transformers.py
 python -m pip check
@@ -172,7 +193,7 @@ bash /root/autodl-tmp/lerobot-env-records/run_model_download.sh
 python /root/autodl-tmp/lerobot-env-records/download_dataset.py
 ```
 
-Download scripts use `hf-mirror.com` for these public resources, fix revisions,
+Download scripts use the official Hub by default for public resources, fix revisions,
 and validate sizes plus SHA-256 / Git blob hashes. They disable implicit token use.
 Expected destinations are `/root/autodl-tmp/models/pi0_libero_finetuned_v044` and
 `/root/autodl-tmp/datasets/libero`. Manifests are committed in `provenance/`.
@@ -185,15 +206,41 @@ Pi0 preprocessing also needs the gated `google/paligemma-3b-pt-224` tokenizer.
 Using your own Hugging Face account, review the conditions and obtain access on
 the [official model page](https://huggingface.co/google/paligemma-3b-pt-224).
 On AutoDL, use its official network acceleration when needed, then authenticate
-interactively. Credentials are local only; no credentials are in this repository.
+using an environment variable. Supply a read-only token with access to the tokenizer.
+Never include a token in source, command arguments, logs or Git history.
 
 ```bash
-source /etc/network_turbo
-hf auth login
+if [ -f /etc/network_turbo ]; then source /etc/network_turbo; fi
+export HF_ENDPOINT=https://huggingface.co
+read -rs -p "Hugging Face read token: " HF_TOKEN; echo
+export HF_TOKEN
 hf auth whoami
 ```
 
-## Stage 1: reproduce the existing baseline smoke tests
+## Run the five Chapter 4 conditions
+
+From the repository root with the environment activated and tokenizer access
+configured, use a new output directory. The batch runner executes all five
+conditions, checks coverage, computes tables, plots figures and extracts frames.
+
+```bash
+export RUNS=/root/autodl-tmp/outputs/cs5491
+time bash scripts/run_chapter4.sh "$RUNS"
+unset HF_TOKEN
+```
+
+For the exact individual evaluation, aggregation, plotting and video commands
+see the [Chapter 4 output map](THESIS_EXPERIMENTS.md#output-map). Expect
+2,000 episode traces across five directories, `timing.csv` and
+`analysis_1000/`. For planning, 56.81 s for four smoke episodes extrapolates
+to roughly 95 minutes per 400 episodes or 7.9 hours for five runs. This is
+a rough projection only. Task lengths, loading, storage and smoothing cost
+can change it substantially. Full runs and GPU installation on a new instance
+remain unverified. Record actual times and differences before submission.
+
+## Optional GPU smoke checks
+
+Run before unsetting HF_TOKEN, or repeat the access step above.
 
 These are baseline setup checks, not benchmark scores or smoothing-module results.
 No action decoupling or temporal smoothing module is applied. The wrapper calls the official
@@ -202,7 +249,7 @@ filter. Compilation is disabled for these short tests. Use a new output director
 if the specified one already exists. Activate the project environment first.
 
 ```bash
-source /etc/network_turbo
+if [ -f /etc/network_turbo ]; then source /etc/network_turbo; fi
 export TOKENIZERS_PARALLELISM=false
 python /root/autodl-tmp/lerobot-env-records/eval_smoke.py \
   --seed=1000 --env.type=libero --env.task=libero_spatial \
@@ -234,20 +281,6 @@ In the four-suite test, Object and Goal succeeded; Spatial and Long did not.
 These times exclude part of model/environment initialization and are not total
 shell wall-clock times. Success can vary with hardware/numerics; the raw results
 are the observations from the recorded run, not guaranteed outcomes.
-
-## Stage 1: full baseline benchmark command (prepared, NOT yet run)
-
-```bash
-bash /root/autodl-tmp/lerobot-env-records/evaluate_pi0.sh
-```
-
-This preserves seed 1000, four suites, ten episodes per task, batch size 1,
-`n_action_steps=10`, CUDA, and one parallel task: 40 tasks / 400 episodes.
-Output defaults to `/root/autodl-tmp/outputs/eval/pi0_v44s1ka10/`; an alternate
-directory may be supplied as the script's first argument. Unlike the smoke tests,
-this command does not override the checkpoint's compilation setting. Full-run
-duration, success rates, and compilation behavior have not been measured.
-This script evaluates the pretrained baseline; it does not run the proposed module.
 
 ## Upstream sources and licenses
 
