@@ -7,8 +7,7 @@ combine overlapping pose predictions with normalized exponential weights
 and preserve the newest gripper prediction. We compare this design against
 the original policy, smoothing all seven channels, and varying the decay.
 
-This course project adapts the author's undergraduate thesis and shares
-[implementation work with CS5487](https://github.com/zhansongf/5487_project/tree/bea130bfbcb35e97de7c862cc08cbf093c63713d).
+This course project adapts the author's undergraduate thesis.
 The earlier synthetic search example is outside the reported experiments.
 No retraining or new demonstration dataset is required.
 
