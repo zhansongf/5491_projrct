@@ -272,16 +272,6 @@ python /root/autodl-tmp/lerobot-env-records/eval_smoke.py \
 Expected outputs in each run directory: `eval_info.json` and
 `videos/<suite>_0/eval_episode_0.mp4`. Original outputs are under `results/`.
 
-| Smoke test | Episodes | Recorded successes | Evaluator-reported time |
-|---|---:|---:|---:|
-| Spatial task 0 only | 1 | 0 / 1 | 20.88 s |
-| Four suites, task 0 in each | 4 | 2 / 4 | 56.81 s |
-
-In the four-suite test, Object and Goal succeeded; Spatial and Long did not.
-These times exclude part of model/environment initialization and are not total
-shell wall-clock times. Success can vary with hardware/numerics; the raw results
-are the observations from the recorded run, not guaranteed outcomes.
-
 ## Upstream sources and licenses
 
 This work builds on [LeRobot](https://github.com/huggingface/lerobot),
