@@ -1,0 +1,5 @@
+run,suite,episodes,success_percent,mean_D,mean_B,episodes_with_B
+baseline,overall,100,80,0.20,0.50,100
+full_06,overall,100,76,0.08,0.12,100
+pose_06,overall,100,80,0.11,0.20,100
+pose_03,overall,100,82,0.15,0.26,100

@@ -1,7 +1,6 @@
-# Thesis experiment commands
+# CS5491 matched policy evaluation
 
-The implementation follows the thesis equations 3.4–3.6 and 4.1–4.4. Every ten
-steps, Pi0 predicts an action chunk. The evaluator retains the full prediction so
+Every ten steps, Pi0 predicts an action chunk. The evaluator retains the full prediction so
 later chunks overlap it. For each execution step, the buffer combines the
 predictions for that same step with normalized weights proportional to
 `gamma ** age`, where the newest prediction has age zero. The buffer is created
@@ -15,14 +14,14 @@ the selected action into a command for LIBERO.
 
 Use the environment and pinned model in the [setup instructions](README.md).
 The existing AutoDL baseline environment was recorded with PyTorch 2.7.1 and CUDA
-12.6. The thesis environment table lists PyTorch 2.8.0 and CUDA 12.8. These
+12.6. These
 commands use the existing AutoDL environment by default. Set `PYTHON_BIN` to
 select another prepared environment and use the same interpreter for all runs.
 Compilation is disabled consistently across all three modes. Each command
 expects a fresh run directory, and the four suites each contain ten tasks.
 
 ```bash
-RUNS=/root/autodl-tmp/outputs/thesis
+RUNS=/root/autodl-tmp/outputs/cs5491
 bash scripts/evaluate_thesis.sh baseline 0.6 "$RUNS/baseline"
 bash scripts/evaluate_thesis.sh full     0.6 "$RUNS/full_06"
 bash scripts/evaluate_thesis.sh pose     0.6 "$RUNS/pose_06"
@@ -37,8 +36,7 @@ under `results/` predate this implementation.
 
 Use the same environment to generate the comparison table and trajectory figures.
 Choose the suite, numeric task ID and seed from the episode you want to show.
-The example selects LIBERO-10 task 0, seed 1000. The exact episode identifier for
-the thesis figures was not specified in the document text.
+The example selects LIBERO-10 task 0, seed 1000. Use the resulting summary.csv with [the course selector](README.md#search-problem-and-evaluation).
 
 ```bash
 /root/autodl-tmp/envs/lerobot/bin/python scripts/analyze_thesis.py \

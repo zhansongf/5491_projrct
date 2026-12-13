@@ -1,15 +1,69 @@
-# Inference-Time Action Decoupling and Temporal Smoothing for Pi0 on LIBERO
+# CS5491 Artificial Intelligence | Choosing smoother robot actions on LIBERO
 
-This project evaluates inference-time action smoothing for the Pi0 policy on
-LIBERO. It combines overlapping predictions for the same execution step using
-normalized exponential weights, smooths six continuous pose channels and keeps
-the newest gripper command. It uses a pretrained checkpoint without additional
-training.
+Can a robot reduce abrupt changes in its arm commands while completing at
+least as many tasks? This project treats the choice of inference settings
+for a pretrained π₀ policy as a finite constrained optimization problem.
 
-The repository includes baseline setup and smoke results, plus code for the
-thesis method, full-action and coefficient ablations, executed-action recording,
-and comparative analysis. See [thesis experiment commands](THESIS_EXPERIMENTS.md)
-for the procedure and outputs. End-to-end runs of the new code are pending.
+The policy observes the simulated scene and robot state and follows a language
+instruction. It predicts a sequence of actions. When predictions overlap, we
+can average commands for the same future step. Smoothing the gripper may delay
+a grasp, so one alternative averages only the six pose channels and uses the
+newest gripper command.
+
+## Try the search on a CPU
+
+Run from the repository root with Python 3.10 or later. The example uses
+only the standard library and a **synthetic** table, with no model downloads.
+
+```bash
+python scripts/select_policy.py examples/synthetic.csv
+python scripts/select_policy.py examples/synthetic.csv --max-drop-pp 4
+```
+
+The first command selects `pose_06`. The smoother `full_06` completes 76 of
+100 example episodes, below the baseline of 80. Allowing a drop of four
+percentage points makes it feasible and the second command selects it.
+These numbers illustrate the decision rule only.
+
+## Search problem and evaluation
+
+| Candidate | Channels averaged | Decay γ |
+|---|---|---|
+| baseline | None | — |
+| full_06 | Pose and gripper | 0.6 |
+| pose_06 | Pose only | 0.6 |
+| pose_03 | Pose only | 0.3 |
+
+For each candidate, compute the mean Euclidean distance between consecutive
+six-dimensional pose commands within each episode, then average across
+episodes to obtain D. Minimize D subject to observed success being at least
+baseline success minus the allowed drop in percentage points. Break ties by
+higher success, then by name. The baseline is always feasible. Exhaustive
+search takes linear time in the number of candidates after aggregation and
+finds the optimum among those candidates. It gives no guarantee for unseen
+tasks or untested decay values.
+
+1. Reconstruct the AutoDL environment below and download the model.
+2. Follow the [matched evaluation and plotting commands](THESIS_EXPERIMENTS.md)
+   to produce a single summary from runs with identical task IDs and seeds.
+3. Run the selector on the real summary from the same shell.
+
+```bash
+python scripts/select_policy.py "$RUNS/analysis/summary.csv" --max-drop-pp 0
+```
+
+Report success, D and the chunk-boundary change B for each candidate.
+D measures command variation, so a stationary but unsuccessful policy could
+score well on D alone. Inspect failures and use separate held-out seeds for
+any claim about generalization.
+
+## Scope and provenance
+
+This edition builds on [the CS5487 project snapshot](https://github.com/zhansongf/5487_project/tree/bea130bfbcb35e97de7c862cc08cbf093c63713d).
+The environment, pretrained policy evaluation, smoothing code and smoke
+recordings are shared. The CS5491 addition is the constrained search over
+evaluated policies and its synthetic example. The recorded smoke runs cover
+only the baseline. No measured winner or full comparison is available yet.
 
 ## Existing files
 
@@ -56,8 +110,8 @@ could install packages and run lightweight checks but could not run a full robot
 Clone this public project and stage its existing scripts at their tested location:
 
 ```bash
-git clone https://github.com/zhansongf/pi0-libero-reproduction.git
-cd pi0-libero-reproduction
+git clone https://github.com/zhansongf/5491_projrct.git
+cd 5491_projrct
 mkdir -p /root/autodl-tmp/lerobot-env-records /root/autodl-tmp/lerobot-src
 cp scripts/* /root/autodl-tmp/lerobot-env-records/
 
@@ -194,24 +248,6 @@ directory may be supplied as the script's first argument. Unlike the smoke tests
 this command does not override the checkpoint's compilation setting. Full-run
 duration, success rates, and compilation behavior have not been measured.
 This script evaluates the pretrained baseline; it does not run the proposed module.
-
-## Remaining work
-
-- The final report and its exact chosen experiments/comparisons.
-- Full baseline benchmark results, logs, total wall-clock runtime and any multi-seed runs.
-- Baseline-versus-module experiments and analysis demonstrating whether jitter
-  is reduced and how task performance is affected.
-- Generated figures and raw traces corresponding to the reported thesis experiments.
-- Training/data preprocessing code and training outputs, if training becomes part
-  of a future project extension. The baseline and thesis method are inference-only.
-- Fresh-machine end-to-end validation and any portability improvements.
-- Additional module/function comments or documentation required by the final rubric.
-- A final submission tag after the author completes the missing work.
-
-The course's WebVPN page could not be read automatically; only the requirements
-provided in the conversation were used. Review any additional course instructions
-before final submission. Cite the public repository URL and the exact submitted
-commit hash (or a final tag) in Canvas. This intermediate snapshot is not marked final.
 
 ## Upstream sources and licenses
 
