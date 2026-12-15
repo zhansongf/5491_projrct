@@ -11,6 +11,39 @@ This course project adapts the author's undergraduate thesis.
 The earlier synthetic search example is outside the reported experiments.
 No retraining or new demonstration dataset is required.
 
+<p align="center">
+  <a href="reference/success.csv">Suite scores</a> &nbsp; · &nbsp;
+  <a href="reference/episode.csv">Episode metrics</a> &nbsp; · &nbsp;
+  <a href="THESIS_EXPERIMENTS.md#output-map">Figure index</a> &nbsp; · &nbsp;
+  <a href="#reproduce-the-available-outputs-on-a-clean-cpu-machine">CPU reproduction</a> &nbsp; · &nbsp;
+  <a href="#recompute-from-simulation">GPU evaluation</a>
+</p>
+
+## Chapter 4 reference values
+
+[Suite percentages](reference/success.csv) were transcribed from thesis
+Figs. 4.1–4.4. [Episode metrics](reference/episode.csv) come from Fig. 4.7.
+These are historical reference values. Only the five smoke episodes under
+`results/` have original evaluator JSON and videos here.
+
+![Replot of the reported coefficient ablation](reference/fig4_4.png)
+
+At γ=0.6, the reported pose-only mean rises by 0.50 percentage points,
+with a two-point drop on Spatial and a three-point gain on LIBERO-10.
+For the illustrated episode, D changes from 0.0626 to 0.0579 (−7.51%)
+and B from 0.1928 to 0.1846 (−4.25%). These two changes concern one
+example. They do not establish an average reduction over the benchmark.
+
+| Success (%) | Spatial | Object | Goal | LIBERO-10 | Mean |
+|---|---:|---:|---:|---:|---:|
+| Original π₀ | 82 | 91 | 81 | 55 | 77.25 |
+| All channels, γ=0.6 | 73 | 79 | 75 | 43 | 67.50 |
+| Pose, γ=0.3 | 80 | 91 | 81 | 57 | 77.25 |
+| Pose, γ=0.6 | 80 | 91 | 82 | 58 | 77.75 |
+| Pose, γ=0.9 | 78 | 90 | 80 | 56 | 76.00 |
+
+---
+
 ## Reproduce the available outputs on a clean CPU machine
 
 Use Python 3.12 and Git in an empty directory. No GPU, weights or credentials
@@ -38,29 +71,6 @@ python -m unittest discover -s tests
 Allow a few seconds for the CPU scripts after dependency installation.
 With Python 3.12.14 on Windows the smoke report took 0.003 s, the four plots took 0.54 s and the three tests took about 1 s, excluding interpreter startup. Download time depends on the network.
 
-## Chapter 4 reference values
-
-[Suite percentages](reference/success.csv) were transcribed from thesis
-Figs. 4.1–4.4. [Episode metrics](reference/episode.csv) come from Fig. 4.7.
-These are historical reference values. Only the five smoke episodes under
-`results/` have original evaluator JSON and videos here.
-
-| Success (%) | Spatial | Object | Goal | LIBERO-10 | Mean |
-|---|---:|---:|---:|---:|---:|
-| Original π₀ | 82 | 91 | 81 | 55 | 77.25 |
-| All channels, γ=0.6 | 73 | 79 | 75 | 43 | 67.50 |
-| Pose, γ=0.3 | 80 | 91 | 81 | 57 | 77.25 |
-| Pose, γ=0.6 | 80 | 91 | 82 | 58 | 77.75 |
-| Pose, γ=0.9 | 78 | 90 | 80 | 56 | 76.00 |
-
-At γ=0.6, the reported pose-only mean rises by 0.50 percentage points,
-with a two-point drop on Spatial and a three-point gain on LIBERO-10.
-For the illustrated episode, D changes from 0.0626 to 0.0579 (−7.51%)
-and B from 0.1928 to 0.1846 (−4.25%). These two changes concern one
-example. They do not establish an average reduction over the benchmark.
-
-![Replot of the reported coefficient ablation](reference/fig4_4.png)
-
 ## Recompute from simulation
 
 Start on a fresh Ubuntu GPU instance using the setup below. The
@@ -75,6 +85,8 @@ come from the thesis. Submit the PDF and the public repository URL with the
 exact revision returned by `git rev-parse HEAD`. Check course rules for reuse
 of prior work and cite it in the report.
 
+<details>
+<summary><strong>Repository contents and recorded dependencies</strong></summary>
 
 ## Existing files
 
@@ -116,6 +128,8 @@ Differences in the GPU stack may change numerical results.
 
 An earlier single-task diagnostic ran on an AutoDL RTX 4090 with 48 GB reported
 VRAM. The committed completed smoke tests were run after reconnecting to the vGPU.
+
+</details>
 
 ## Reconstruct the recorded AutoDL setup
 
@@ -237,6 +251,9 @@ a rough projection only. Task lengths, loading, storage and smoothing cost
 can change it substantially. Full runs and GPU installation on a new instance
 remain unverified. Record actual times and differences before submission.
 
+<details>
+<summary><strong>Optional GPU checks and expected files</strong></summary>
+
 ## Optional GPU smoke checks
 
 Run before unsetting HF_TOKEN, or repeat the access step above.
@@ -270,6 +287,8 @@ python /root/autodl-tmp/lerobot-env-records/eval_smoke.py \
 
 Expected outputs in each run directory: `eval_info.json` and
 `videos/<suite>_0/eval_episode_0.mp4`. Original outputs are under `results/`.
+
+</details>
 
 ## Upstream sources and licenses
 
